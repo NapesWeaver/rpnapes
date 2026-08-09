@@ -4073,7 +4073,7 @@ function shortcuts() {
   enterInput();
   inputText('Ctrl + Shift = Shift Keypad');
   enterInput();
-  inputText('Alt + Up / Down Arrow Key = Select Text Up / Down');
+  inputText('Alt + Shift + Up / Down Arrow Key = Select Text Up / Down');
   enterInput();
   inputText('Esc = Toggle Interface');
   enterInput();
