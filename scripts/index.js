@@ -1893,6 +1893,8 @@ function stringToStackObj(tmpArray) {
 function undoFunction() {
 
   if (backups.length > 3) {
+    // console.log('height - top', $('lst-stack').scrollHeight - $('lst-stack').scrollTop);
+    // console.log('height', $('lst-stack').clientHeight);
 
     var shortStack = [];    
     var currentRadix = radix;
@@ -3365,20 +3367,6 @@ function atan(input) {
     x = NaN;
   }  
   return x; 
-}
-
-function selectLineAtCharIndex(textarea, charIndex) {
-  const text = textarea.value;
-  
-  // Find the '\n' immediately before charIndex (+1 to exclude the newline itself)
-  const lineStart = text.lastIndexOf('\n', charIndex - 1) + 1;
-  
-  // Find the '\n' after charIndex (or end of string if on the last line)
-  let lineEnd = text.indexOf('\n', charIndex);
-  if (lineEnd === -1) lineEnd = text.length;
-
-  textarea.focus();
-  textarea.setSelectionRange(lineStart, lineEnd);
 }
 
 function toggleAngleMode() {
