@@ -1893,8 +1893,6 @@ function stringToStackObj(tmpArray) {
 function undoFunction() {
 
   if (backups.length > 3) {
-    // console.log('height - top', $('lst-stack').scrollHeight - $('lst-stack').scrollTop);
-    // console.log('height', $('lst-stack').clientHeight);
 
     var shortStack = [];    
     var currentRadix = radix;
@@ -3369,8 +3367,26 @@ function atan(input) {
   return x; 
 }
 
+function selectLineAtCharIndex(textarea, charIndex) {
+  const text = textarea.value;
+  
+  // Find the '\n' immediately before charIndex (+1 to exclude the newline itself)
+  const lineStart = text.lastIndexOf('\n', charIndex - 1) + 1;
+  
+  // Find the '\n' after charIndex (or end of string if on the last line)
+  let lineEnd = text.indexOf('\n', charIndex);
+  if (lineEnd === -1) lineEnd = text.length;
+
+  textarea.focus();
+  textarea.setSelectionRange(lineStart, lineEnd);
+}
+
 function toggleAngleMode() {
   var objX = getX();
+  var start = $('lst-stack').selectionStart;
+  var end = $('lst-stack').selectionEnd;
+  var reSelectLine = false;
+  var scrollPosition = $('lst-stack').scrollTop;
   stack.push(objX);
 
   if ($('btn-angle').value === 'deg') {
@@ -3391,8 +3407,18 @@ function toggleAngleMode() {
     $('btn-tangent').className = 'btn-small degree-border';
   }
   $('txt-input').value = objToString(stack.pop());
+  
+  if (stackFocus) reSelectLine = true;
   updateDisplay();
   resizeInput();
+  
+  if (reSelectLine) {
+    $('lst-stack').focus();
+    $('lst-stack').setSelectionRange(start, end);
+    $('lst-stack').scrollTop = scrollPosition;
+  } else {
+    $('txt-input').focus();
+  }
 }
 
 function btnSine() {
