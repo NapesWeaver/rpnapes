@@ -1893,8 +1893,6 @@ function stringToStackObj(tmpArray) {
 function undoFunction() {
 
   if (backups.length > 3) {
-    // console.log('height - top', $('lst-stack').scrollHeight - $('lst-stack').scrollTop);
-    // console.log('height', $('lst-stack').clientHeight);
 
     var shortStack = [];    
     var currentRadix = radix;
