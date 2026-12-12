@@ -1893,6 +1893,8 @@ function stringToStackObj(tmpArray) {
 function undoFunction() {
 
   if (backups.length > 3) {
+    // console.log('height - top', $('lst-stack').scrollHeight - $('lst-stack').scrollTop);
+    // console.log('height', $('lst-stack').clientHeight);
 
     var shortStack = [];    
     var currentRadix = radix;
@@ -3369,10 +3371,10 @@ function atan(input) {
 
 function toggleAngleMode() {
   var objX = getX();
-  var start = $('lst-stack').selectionStart;
-  var end = $('lst-stack').selectionEnd;
-  var reSelectLine = false;
-  var scrollPosition = $('lst-stack').scrollTop;
+  // var start = $('lst-stack').selectionStart;
+  // var end = $('lst-stack').selectionEnd;
+  // var reSelectLine = false;
+  // var scrollPosition = $('lst-stack').scrollTop;
   stack.push(objX);
 
   if ($('btn-angle').value === 'deg') {
@@ -3394,17 +3396,17 @@ function toggleAngleMode() {
   }
   $('txt-input').value = objToString(stack.pop());
   
-  if (stackFocus) reSelectLine = true;
+  // if (stackFocus) reSelectLine = true;
   updateDisplay();
   resizeInput();
   
-  if (reSelectLine) {
-    $('lst-stack').focus();
-    $('lst-stack').setSelectionRange(start, end);
-    $('lst-stack').scrollTop = scrollPosition;
-  } else {
-    $('txt-input').focus();
-  }
+  // if (reSelectLine) {
+  //   $('lst-stack').focus();
+  //   $('lst-stack').setSelectionRange(start, end);
+  //   $('lst-stack').scrollTop = scrollPosition;
+  // } else {
+  //   $('txt-input').focus();
+  // }
 }
 
 function btnSine() {
