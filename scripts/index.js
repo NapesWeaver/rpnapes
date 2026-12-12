@@ -65,7 +65,7 @@ var engDecimal = -1;
 var radix = 10;
 var currency = '';
 
-var tStamp = '17:00';
+var tStamp = '10:00';
 var testing = false;
 
 function NumberObject(soul, realPart, imaginary, units) {
@@ -1211,6 +1211,9 @@ function objToString(obj) {
 }
 
 function toggleForm() {
+  var reSelectLine = stackFocus ? true : false;
+  var scrollPosition = $('lst-stack').scrollTop;
+  var lineNumber = getLineNumber($('lst-stack'));
   
   if($('menu-form').textContent === 'Vector') {
     $('menu-form').innerHTML = 'Polar';
@@ -1227,6 +1230,14 @@ function toggleForm() {
     inputArr[i] = objToString(getX(inputArr[i]));
   }
   displayResults(inputArr, '');
+  
+  if (reSelectLine) {
+    $('lst-stack').focus();
+    $('lst-stack').scrollTop = scrollPosition;
+    selectLineByNumber($('lst-stack'), lineNumber);
+  } else {
+    $('txt-input').focus();
+  }
 }
 
 function toggleDarkMode() {  
@@ -1893,8 +1904,6 @@ function stringToStackObj(tmpArray) {
 function undoFunction() {
 
   if (backups.length > 3) {
-    // console.log('height - top', $('lst-stack').scrollHeight - $('lst-stack').scrollTop);
-    // console.log('height', $('lst-stack').clientHeight);
 
     var shortStack = [];    
     var currentRadix = radix;
@@ -3371,10 +3380,10 @@ function atan(input) {
 
 function toggleAngleMode() {
   var objX = getX();
-  // var start = $('lst-stack').selectionStart;
-  // var end = $('lst-stack').selectionEnd;
-  // var reSelectLine = false;
-  // var scrollPosition = $('lst-stack').scrollTop;
+  var reSelectLine = stackFocus ? true : false;
+  var scrollPosition = $('lst-stack').scrollTop;
+  var lineNumber = getLineNumber($('lst-stack'));
+  
   stack.push(objX);
 
   if ($('btn-angle').value === 'deg') {
@@ -3396,17 +3405,17 @@ function toggleAngleMode() {
   }
   $('txt-input').value = objToString(stack.pop());
   
-  // if (stackFocus) reSelectLine = true;
+  if (stackFocus) reSelectLine = true;
   updateDisplay();
   resizeInput();
   
-  // if (reSelectLine) {
-  //   $('lst-stack').focus();
-  //   $('lst-stack').setSelectionRange(start, end);
-  //   $('lst-stack').scrollTop = scrollPosition;
-  // } else {
-  //   $('txt-input').focus();
-  // }
+  if (reSelectLine) {
+    $('lst-stack').focus();
+    $('lst-stack').scrollTop = scrollPosition;
+    selectLineByNumber($('lst-stack'), lineNumber);
+  } else {
+    $('txt-input').focus();
+  }
 }
 
 function btnSine() {
@@ -5345,6 +5354,38 @@ function getStackEntry() {
   $('txt-input').select();
 }
 
+function selectLineByNumber(el, lineNumber) {
+  var lines = el.value.split('\n');
+  
+  if (lineNumber < 1 || lineNumber > lines.length) return;
+
+  var startIndex = 0;
+  // Sum the lengths of all preceding lines (plus 1 for each '\n')
+  for (var i = 0; i < lineNumber - 1; i++) {
+    startIndex += lines[i].length + 1;
+  }
+  // End index covers the target line's text plus its trailing '\n'
+  var endIndex = startIndex + lines[lineNumber - 1].length;
+  // Clamp endIndex so it doesn't exceed total text length on the final line
+  endIndex = Math.min(endIndex, el.value.length);
+  // Focus the textarea so the highlight is visible to the user
+  el.focus();
+  el.setSelectionRange(startIndex, endIndex);
+}
+
+function getLineNumber(el) {
+  var text = el.value;
+  var end = el.selectionStart;
+  var line = 1;
+  var pos = text.indexOf('\n');
+
+  while (pos !== -1 && pos < end) {
+    line++;
+    pos = text.indexOf('\n', pos + 1);
+  }
+  return line;
+}
+
 function getIndex(name) {
   var t = document.getElementsByName(name)[0];
   return (t.value.slice(0, t.selectionStart).split('\n').length);
@@ -6935,10 +6976,10 @@ window.onload = function () {
   $('menu-haptic').onclick = toggleHaptic;
   $('menu-darkmode').onclick = toggleDarkMode;
   $('menu-keyboard').onclick = toggleKeyboard;
+  $('menu-form').onclick = toggleForm;
   $('menu-sound').onclick = toggleSound;
   $('menu-notes').onclick = menuNotes;
   $('menu-shift').onclick = btnShift;
-  $('menu-form').onclick = toggleForm;
 
   // Menu Constants
   $('menu-phi').onclick = function() {
