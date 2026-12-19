@@ -2675,7 +2675,7 @@ function baseLog() {
   x = buildComplexNum(objX);
 
   try {
-    result = math.log(x, y);    
+    result = math.log(y, x);    
   } catch {
     result = NaN;
   }
