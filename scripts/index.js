@@ -2105,14 +2105,26 @@ function searchYouTube() {
   }
 }
 
-function btnGo() {  
+function btnGo() {
+  var scrollPosition = $('lst-stack').scrollTop;
+  var lineNumber = getLineNumber($('lst-stack'));
+  
   if (shifted) {
     searchYouTube();
   } else {
     searchGoogle();
   }
+  resizeInput(); 
+  updateDisplay();
   resizeInput();
-  $('txt-input').select();
+  
+  if (stackFocus) {
+    $('lst-stack').focus();
+    $('lst-stack').scrollTop = scrollPosition;
+    selectLineByNumber($('lst-stack'), lineNumber);
+  } else {
+    $('txt-input').focus();
+  }
 }
 
 function btnShift() {
@@ -2269,6 +2281,8 @@ function btnClear() {
 
 function btnSave() {
   var shortStack = [];
+  var scrollPosition = $('lst-stack').scrollTop;
+  var lineNumber = getLineNumber($('lst-stack'));
 
   updateDisplay();  
   
@@ -2279,10 +2293,16 @@ function btnSave() {
 
   updateDisplay();
   $('btn-save').style.color = '#D4D0C8';
-  $('txt-input').focus();
-
   // Resizing input with soft-keyboard open breaks resizing logic
   if (isMobile) resizeInput();
+
+  if (stackFocus) {
+    $('lst-stack').focus();
+    $('lst-stack').scrollTop = scrollPosition;
+    selectLineByNumber($('lst-stack'), lineNumber);
+  } else {
+    $('txt-input').focus();
+  }
 }
 
 function saveFileNotes(fileName) {
@@ -3380,7 +3400,6 @@ function atan(input) {
 
 function toggleAngleMode() {
   var objX = getX();
-  var reSelectLine = stackFocus ? true : false;
   var scrollPosition = $('lst-stack').scrollTop;
   var lineNumber = getLineNumber($('lst-stack'));
   
@@ -3403,13 +3422,11 @@ function toggleAngleMode() {
     $('btn-cosine').className = 'btn-small degree-border';
     $('btn-tangent').className = 'btn-small degree-border';
   }
-  $('txt-input').value = objToString(stack.pop());
-  
-  if (stackFocus) reSelectLine = true;
+  $('txt-input').value = objToString(stack.pop());  
   updateDisplay();
   resizeInput();
   
-  if (reSelectLine) {
+  if (stackFocus) {
     $('lst-stack').focus();
     $('lst-stack').scrollTop = scrollPosition;
     selectLineByNumber($('lst-stack'), lineNumber);
