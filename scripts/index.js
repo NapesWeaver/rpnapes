@@ -65,7 +65,7 @@ var engDecimal = -1;
 var radix = 10;
 var currency = '';
 
-var tStamp = '10:00';
+var tStamp = '8:22';
 var testing = false;
 
 function NumberObject(soul, realPart, imaginary, units) {
@@ -1794,28 +1794,34 @@ function deleteButton() {
 
 function deleteLines() {
   var numLines = $('lst-stack').value.slice($('lst-stack').selectionStart, $('lst-stack').selectionEnd).split('\n').length;
-
-  stack.splice(getIndex('lst-stack') - stackSize, numLines);
-  updateDisplay();
-  $('txt-input').select();
+  stack.splice(getIndex('lst-stack') - stackSize, numLines);  
 }
 
 function btnDelete() {  
-  if (stack.toString() !== '') backupUndo();
-    
-  if (stackFocus) {
+  var reSelectLine = stackFocus ? true : false;  
+  var scrollPosition = $('lst-stack').scrollTop;
+  var lineNumber = getLineNumber($('lst-stack'));
 
+  if (stack.toString() !== '') backupUndo();
+
+  if (reSelectLine) {
     deleteLines();
+    updateDisplay();
+    $('lst-stack').focus();
+    $('lst-stack').scrollTop = scrollPosition;
+    selectLineByNumber($('lst-stack'), lineNumber - 1);
+
   } else if ($('txt-input').value !== '' && $('txt-input').selectionStart === $('txt-input').value.length) {
 
     $('txt-input').selectionStart = 0;
     $('txt-input').focus();
-  } else if ($('txt-input').value === '') {
 
+  } else if ($('txt-input').value === '') {
     stack.pop();
     updateDisplay();
     $('lst-stack').scrollTop = $('lst-stack').scrollHeight;
     $('txt-input').select();    
+
   } else {
     deleteText($('txt-input'), true);
     resizeInput();
@@ -1841,14 +1847,24 @@ function deleteText(txtField, forward) {
 }
 
 function btnBackspace() {
+  var reSelectLine = stackFocus ? true : false;  
+  var scrollPosition = $('lst-stack').scrollTop;
+  var lineNumber = getLineNumber($('lst-stack'));
+
   if (stack.toString() !== '') backupUndo();
 
-  if (stackFocus) {
+  if (reSelectLine) {
     deleteLines();
+    updateDisplay();
+    $('lst-stack').focus();
+    $('lst-stack').scrollTop = scrollPosition;
+    selectLineByNumber($('lst-stack'), lineNumber - 1);
+
   } else if ($('txt-input').value === '') {
     stack.pop();
     updateDisplay();
     $('lst-stack').scrollTop = $('lst-stack').scrollHeight;
+
   } else {
     deleteText($('txt-input'), false);
   }
@@ -2106,6 +2122,7 @@ function searchYouTube() {
 }
 
 function btnGo() {
+  var reSelectLine = stackFocus ? true : false;
   var scrollPosition = $('lst-stack').scrollTop;
   var lineNumber = getLineNumber($('lst-stack'));
   
@@ -2118,12 +2135,12 @@ function btnGo() {
   updateDisplay();
   resizeInput();
   
-  if (stackFocus) {
+  if (reSelectLine) {
     $('lst-stack').focus();
     $('lst-stack').scrollTop = scrollPosition;
     selectLineByNumber($('lst-stack'), lineNumber);
   } else {
-    $('txt-input').focus();
+    $('txt-input').select();
   }
 }
 
@@ -2281,6 +2298,7 @@ function btnClear() {
 
 function btnSave() {
   var shortStack = [];
+  var reSelectLine = stackFocus ? true : false;
   var scrollPosition = $('lst-stack').scrollTop;
   var lineNumber = getLineNumber($('lst-stack'));
 
@@ -2296,12 +2314,12 @@ function btnSave() {
   // Resizing input with soft-keyboard open breaks resizing logic
   if (isMobile) resizeInput();
 
-  if (stackFocus) {
+  if (reSelectLine) {
     $('lst-stack').focus();
     $('lst-stack').scrollTop = scrollPosition;
     selectLineByNumber($('lst-stack'), lineNumber);
   } else {
-    $('txt-input').focus();
+    $('txt-input').select();
   }
 }
 
@@ -3400,6 +3418,7 @@ function atan(input) {
 
 function toggleAngleMode() {
   var objX = getX();
+  var reSelectLine = stackFocus ? true : false;
   var scrollPosition = $('lst-stack').scrollTop;
   var lineNumber = getLineNumber($('lst-stack'));
   
@@ -3426,12 +3445,12 @@ function toggleAngleMode() {
   updateDisplay();
   resizeInput();
   
-  if (stackFocus) {
+  if (reSelectLine) {
     $('lst-stack').focus();
     $('lst-stack').scrollTop = scrollPosition;
     selectLineByNumber($('lst-stack'), lineNumber);
   } else {
-    $('txt-input').focus();
+    $('txt-input').select();
   }
 }
 
