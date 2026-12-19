@@ -65,7 +65,7 @@ var engDecimal = -1;
 var radix = 10;
 var currency = '';
 
-var tStamp = '8:22';
+var tStamp = '14:48';
 var testing = false;
 
 function NumberObject(soul, realPart, imaginary, units) {
@@ -617,25 +617,6 @@ function inverseUnits(units) {
   return invertedUnits;
 }
 
-function encodeSpecialChar(tmpString) {
-  tmpString = tmpString.replace(/%/g, '&#37');
-  tmpString = tmpString.replace(/,/g, '&#44');
-  tmpString = tmpString.replace(/;/g, '&#59');
-  tmpString = tmpString.replace(/=/g, '&#61');
-  tmpString = tmpString.replace(/_/g, '&#95');
-  tmpString = tmpString.replace(/−/g, '-');
-  return tmpString;
-}
-
-function decodeSpecialChar(tmpString) {
-  tmpString = tmpString.replace(/&#37/g, '%');
-  tmpString = tmpString.replace(/&#44/g, ',');
-  tmpString = tmpString.replace(/&#59/g, ';');
-  tmpString = tmpString.replace(/&#61/g, '=');
-  tmpString = tmpString.replace(/&#95/g, '_');
-  return tmpString;
-}
-
 function getX(input) {
   var x = input === undefined ? $('txt-input').value.trim() : input.toString();
   var soulX = x;
@@ -645,17 +626,15 @@ function getX(input) {
   var unitsX = extractUnits(soulX);
 
   firstValueX = tmpComplex[0];
-  unitsX = encodeSpecialChar(unitsX);
 
   if (radix === 10 || (!isANumber(firstValueX) && !isANumber(imaginaryX))) {
-    soulX = encodeSpecialChar(soulX);
+    // soulX = encodeSpecialChar(soulX);
   } else {
     var sign = imaginaryX > 0 ?  '+' : '';
     var real = isNaN(firstValueX) ? '' : firstValueX + ' ';
     var imaginary = isNaN(imaginaryX) ? '' : imaginaryX + 'j';
     soulX = real + sign + imaginary + ' ' + unitsX;
-  }
-    
+  }   
   return new NumberObject(soulX, firstValueX, imaginaryX, unitsX);
 }
 
@@ -669,12 +648,11 @@ function isANumber(testString) {
 function calculate(expression) {  
   
   if (/^plot\(/.test(expression) && /x/g.test(expression)) {
-    expression = parseFunc(decodeSpecialChar(expression).slice(5).slice(0, -1));
+    expression = parseFunc(expression).slice(5).slice(0, -1);
     expression = 'plot(' + expression + ')';
   }  
   var parsed = parseEval(expression);
 
-  parsed = decodeSpecialChar(parsed);
   if (/[0-9]+,[0-9]+/g.test(parsed) && !/[=;<>?:'"`~@%×(){}[\]|\\_]/g.test(parsed)) {    
     parsed = parsed.replace(/,/g, '');
   }
@@ -1169,7 +1147,7 @@ function objToString(obj) {
   var isImaginary = isANumber(obj.getImaginary());
 
   if (!isNumber && !isImaginary) {    
-    theString += decodeSpecialChar(obj.getSoul());
+    theString += obj.getSoul();
   } else {      
     if ($('menu-form').textContent === 'Polar') {      
       // Rectangular
@@ -1694,24 +1672,19 @@ function btnEnter() {
   if (isMobile) setTimeout(resizeInput, 180);
 }
 
-function btnLoad() {  
-  var index = 0;
+function btnLoad() {
 
-  try { 
-    index = getCookie('STACK').indexOf('=') + 1;
-    $('btn-save').style.color = '#D4D0C8';        
-
-    if (getCookie('STACK').slice(index) !== '') {
+  try {
+    $('btn-save').style.color = '#D4D0C8';
 
       if (shifted) {
         $('indicate-execution').classList.remove('hidden');
         setTimeout(function() {
-          loadProgram(getCookie('STACK').slice(index));
+          loadProgram(getFromLocalStorage('STACK'));
         }, 20);        
       } else {
-        loadStack(getCookie('STACK').slice(index));
-      }   
-    } 
+        loadStack(getFromLocalStorage('STACK'));
+      }    
   } catch (err) { 
     rpnAlert('Load STACK error.');
     if (shifted) { 
@@ -1719,8 +1692,7 @@ function btnLoad() {
     }
   }
   try {
-    index = getCookie('MATHMON').indexOf('=') + 1;
-    loadMathMon(getCookie('MATHMON').slice(index));
+    loadMathMon(getFromLocalStorage('MATHMON'));
   } catch(err) { rpnAlert('Load MATHMON error.'); }
 
   updateDisplay();
@@ -1772,10 +1744,10 @@ function outputTestResult(result, newUnits) {
 function runTest() {
   try {
     if (stack.length - 2 > 0 && stack.length % 2 === 0) {
-      var testObj = getX(decodeSpecialChar(stack[stack.length - 2].getSoul()));
+      var testObj = getX(stack[stack.length - 2].getSoul());
       var units = testObj.getUnits() !== 'null' ? ' ' + testObj.getUnits() : '';
       var result = outputTestResult(calculate(stripUnits(testObj.getSoul())), units);
-      var solution = decodeSpecialChar(stack[stack.length - 1].getSoul());
+      var solution = stack[stack.length - 1].getSoul();
       var color = result === solution ? 'green' : 'red';
       console.log(`${result} %c${result === solution}`, `font-weight: bold; color: ${color};`);
     }
@@ -1793,8 +1765,12 @@ function deleteButton() {
 }
 
 function deleteLines() {
-  var numLines = $('lst-stack').value.slice($('lst-stack').selectionStart, $('lst-stack').selectionEnd).split('\n').length;
-  stack.splice(getIndex('lst-stack') - stackSize, numLines);  
+  var start = $('lst-stack').selectionStart;
+  var end = $('lst-stack').selectionEnd;
+  var numLines = $('lst-stack').value.slice(start, end).split('\n').length;
+
+  stack.splice(getIndex('lst-stack') - stackSize, numLines);
+  return  end - start;
 }
 
 function btnDelete() {  
@@ -1805,10 +1781,12 @@ function btnDelete() {
   if (stack.toString() !== '') backupUndo();
 
   if (reSelectLine) {
-    deleteLines();
+    var diff;
+
+    diff = deleteLines();
     updateDisplay();
     $('lst-stack').focus();
-    $('lst-stack').scrollTop = scrollPosition;
+    $('lst-stack').scrollTop = scrollPosition - diff;
     selectLineByNumber($('lst-stack'), lineNumber - 1);
 
   } else if ($('txt-input').value !== '' && $('txt-input').selectionStart === $('txt-input').value.length) {
@@ -1854,10 +1832,12 @@ function btnBackspace() {
   if (stack.toString() !== '') backupUndo();
 
   if (reSelectLine) {
-    deleteLines();
+    var diff;
+
+    diff = deleteLines();
     updateDisplay();
     $('lst-stack').focus();
-    $('lst-stack').scrollTop = scrollPosition;
+    $('lst-stack').scrollTop = scrollPosition - diff;
     selectLineByNumber($('lst-stack'), lineNumber - 1);
 
   } else if ($('txt-input').value === '') {
@@ -1920,7 +1900,6 @@ function stringToStackObj(tmpArray) {
 function undoFunction() {
 
   if (backups.length > 3) {
-
     var shortStack = [];    
     var currentRadix = radix;
     var input = radix === 10 ? $('txt-input').value.trim() : undoBase($('txt-input').value, currentRadix);
@@ -2306,8 +2285,8 @@ function btnSave() {
   
   for (var i = 0; i < stack.length; i++) shortStack.push(stack[i].getSoul());
 
-  saveCookie('STACK', nestArrayByBrowser(shortStack));
-  saveCookie('MATHMON', nestArrayByBrowser(theObjects));
+  saveToLocalStorage('STACK', nestArrayByBrowser(shortStack));
+  saveToLocalStorage('MATHMON', nestArrayByBrowser(theObjects));
 
   updateDisplay();
   $('btn-save').style.color = '#D4D0C8';
@@ -2326,7 +2305,7 @@ function btnSave() {
 function saveFileNotes(fileName) {
   var blob;
   var blobContent = '';
-  fileName = fileName.trim() === '' ? 'untitled' : decodeSpecialChar(fileName.toString());
+  fileName = fileName.trim() === '' ? 'untitled' : fileName.toString();
 
   while (notes[0] === '') notes.shift();
   while (notes[notes.length - 1] === '') notes.pop();
@@ -2334,7 +2313,7 @@ function saveFileNotes(fileName) {
   if (notes.length > 0) {
     
     for (var note in notes) {
-      blobContent += decodeSpecialChar(notes[note]);
+      blobContent += notes[note];
       blobContent += '\n';
     }
     blob = new Blob([blobContent], { type: 'text/plain;charset=utf-8' });
@@ -2353,7 +2332,7 @@ function saveFileNotes(fileName) {
 function saveFileStack(fileName, pretty) {
   var blob;
   var blobContent = '';
-  fileName = fileName.trim() === '' ? 'untitled' : decodeSpecialChar(fileName.toString());
+  fileName = fileName.trim() === '' ? 'untitled' : fileName.toString();
 
   if (stack.length > 0) {
     
@@ -2362,7 +2341,7 @@ function saveFileStack(fileName, pretty) {
       if (pretty) {
         blobContent += objToString(stack[sta]);
       } else {
-        blobContent += decodeSpecialChar(stack[sta].toString());
+        blobContent += stack[sta].toString();
       }      
       blobContent += '\n'; 
     }
@@ -2382,7 +2361,7 @@ function saveFileStack(fileName, pretty) {
 function saveFileAll(fileName) {
   var blob;
   var blobContent = '';
-  fileName = fileName.trim() === '' ? 'untitled' : decodeSpecialChar(fileName.toString());
+  fileName = fileName.trim() === '' ? 'untitled' : fileName.toString();
 
   while (notes[0] === '') notes.shift();
   while (notes[notes.length - 1] === '') notes.pop();
@@ -2396,7 +2375,7 @@ function saveFileAll(fileName) {
     blobContent += '\n';
 
     for (var note in notes) {
-      blobContent += decodeSpecialChar(notes[note]);
+      blobContent += notes[note];
       blobContent += '\n';
     }
     blob = new Blob([blobContent], { type: 'text/plain;charset=utf-8' });
@@ -2426,7 +2405,7 @@ function loadProgram(tmpStack) {
     var tmpString = tmpStack.shift();
 
     stringToStackObj(tmpString);  
-    $('txt-input').value = calculate(decodeSpecialChar(tmpString));
+    $('txt-input').value = calculate(tmpString);
     if (testing) runTest();
   }
   if (!$('indicate-execution').classList.contains('hidden')) $('indicate-execution').classList.add('hidden');
@@ -2495,7 +2474,7 @@ function inverse() {
 
   if (stackFocus) {    
     objX = stack[getIndex('lst-stack') - stackSize];
-    $('txt-input').value = decodeSpecialChar(objX.getSoul());
+    $('txt-input').value = objX.getSoul();
   } else {
     objX = getX();
   }
@@ -2503,12 +2482,12 @@ function inverse() {
   newUnits = inverseUnits(objX.getUnits());
 
   //  Input is cashed && Input is not equal to backup
-  // if (input.value === cashed && input.value !== decodeSpecialChar(backups[backups.length - 3])) {
+  // if (input.value === cashed && input.value !== backups[backups.length - 3]) {
   if (false) {
     var currentRadix = radix;
     radix = 10;
 
-    result = redoBase(decodeSpecialChar(backups[backups.length - 3]), currentRadix);
+    result = redoBase((backups[backups.length - 3]), currentRadix);
     radix = currentRadix;
 
     displayResult(result, '');
@@ -4672,7 +4651,7 @@ function parseCommand() {
         if (stack[stack.length - 1].getSoul() === '') {
           plot('0');
         } else {
-          plot(decodeSpecialChar(stack[stack.length - 1].getSoul()));
+          plot(stack[stack.length - 1].getSoul());
         }
       }
     } else {
@@ -4772,7 +4751,7 @@ function parseCommand() {
   if (command === 'duckgo'|| command.match(/^duckgo .+/)) {
     
     if (commandArray[1] === undefined) {
-      $('txt-input').value = decodeSpecialChar(stackedCommand.getSoul());
+      $('txt-input').value = stackedCommand.getSoul();
       searchDuckDuckGo();
       stack.pop();
       $('txt-input').value = '';
@@ -4782,7 +4761,7 @@ function parseCommand() {
   if (command === 'google' || command === 'go' || command.match(/^google .+/) || command.match(/^go .+/)) {
     
     if (commandArray[1] === undefined) {
-      $('txt-input').value = decodeSpecialChar(stackedCommand.getSoul());
+      $('txt-input').value = stackedCommand.getSoul();
       searchGoogle();
       stack.pop();
       $('txt-input').value = '';
@@ -4792,7 +4771,7 @@ function parseCommand() {
   if (command === 'wiki' || command.match(/^wiki .+/)) {
     
     if (commandArray[1] === undefined) {
-      $('txt-input').value = decodeSpecialChar(stackedCommand.getSoul());
+      $('txt-input').value = stackedCommand.getSoul();
       searchWikipedia();
       stack.pop();
       $('txt-input').value = '';
@@ -4801,7 +4780,7 @@ function parseCommand() {
   }    
   if (command === 'youtube' || command === 'you' || command.match(/^youtube .+/) || command.match(/^you .+/)) {
     if (commandArray[1] === undefined) {
-      $('txt-input').value = decodeSpecialChar(stackedCommand.getSoul());
+      $('txt-input').value = stackedCommand.getSoul();
       searchYouTube();
       stack.pop();
       $('txt-input').value = '';
@@ -5498,11 +5477,11 @@ function printHtml() {
 function colorSaveButton() {
 
   try {
-    var index = getCookie('STACK').indexOf('=') + 1;
+    var index = getFromLocalStorage('STACK').indexOf('=') + 1;
     var shortStack = [];   
     for (var i = 0; i < stack.length; i++) shortStack.push(stack[i].getSoul());
     
-    if (getCookie('STACK').slice(index) !== nestArrayByBrowser(shortStack).trim()) {
+    if (getFromLocalStorage('STACK').slice(index) !== nestArrayByBrowser(shortStack).trim()) {
       $('btn-save').style.color = '#000000';
     } else {
       $('btn-save').style.color = '#D4D0C8';
@@ -5510,31 +5489,25 @@ function colorSaveButton() {
   } catch(err) { rpnAlert('load Stack error.'); }
 }
 
-function saveCookie(aName, tmpArray) {
-  var d = new Date();
-  // years * days * hours * min * sec * mili second
-  d.setTime(d.getTime() + (1 * 365 * 24 * 60 * 60 * 1000));
-  var expires = '; expires=' + d.toUTCString();
-  // document.cookie = aName + '=' + tmpArray + expires + 'SameSite=Lax;' + ';path=/';
-  document.cookie = aName + '=' + tmpArray + expires + ';path=/';
+function saveToLocalStorage(aName, tmpArray) {
+  try {
+    var serializedData = JSON.stringify(tmpArray);
+    localStorage.setItem(aName, serializedData);
+    return true;
+  } catch (error) {
+    rpnAlert("Failed to save to localStorage:", error);
+    return false;
+  }
 }
 
-function getCookie(cname) {
-  var name = cname + '=';
-  var decodedCookie = decodeURIComponent(document.cookie);
-  var ca = decodedCookie.split(';');
-
-  for (var i = 0; i < ca.length; i++) {
-    var cookieItem = ca[i];
-
-    while (cookieItem.charAt(0) === ' ') {
-      cookieItem = cookieItem.slice(1);
-    }
-    if (cookieItem.indexOf(name) === 0) {
-      return cookieItem.slice(name.length, cookieItem.length);
-    }
+function getFromLocalStorage(aName) {
+  try {
+    var data = localStorage.getItem(aName);
+    return data ? JSON.parse(data) : [];
+  } catch (error) {
+    rpnAlert("Failed to read from localStorage:", error);
+    return [];
   }
-  return '';
 }
 
 function selectElement(id, valueToSelect) {    
@@ -5709,7 +5682,7 @@ function updateDisplayNotes() {
   unFloat();
   // Print to notes display
   for (var note in notes) {
-    $('lst-notes').value += decodeSpecialChar(notes[note]);
+    $('lst-notes').value += notes[note];
     $('lst-notes').value += '\n';
   }
   $('lst-notes').value = $('lst-notes').value.trim();
@@ -5749,9 +5722,9 @@ function currentEqualsNotes() {
 }
 
 function currentEqualsSavedNotes() {
-  var index = getCookie('NOTES').indexOf('=') + 1;
-  var cookieValue = getCookie('NOTES').slice(index);
-  var tmpNotes = encodeSpecialChar($('lst-notes').value);
+  var index = getFromLocalStorage('NOTES').indexOf('=') + 1;
+  var cookieValue = getFromLocalStorage('NOTES').slice(index);
+  var tmpNotes = $('lst-notes').value;
   var notesValue = nestArrayByBrowser(tmpNotes.split('\n')).trim();
 
   while (notesValue.charAt(notesValue.length - 1) === '_') notesValue = notesValue.slice(0, -1);
@@ -5805,10 +5778,10 @@ function backupUndoNotes() {
 
 function loadNotes() {
   try {
-    var index = getCookie('NOTES').indexOf('=') + 1;
+    var index = getFromLocalStorage('NOTES').indexOf('=') + 1;
     
     notes = [];
-    notes = splitArrayByBrowser(getCookie('NOTES').slice(index));
+    notes = splitArrayByBrowser(getFromLocalStorage('NOTES').slice(index));
     if (notes[0] === '' && notes[1] === '') notes.pop();
   } catch(err) {
     notes.push('Load NOTES error.');
@@ -5830,8 +5803,8 @@ function btnLoadNotes() {
 
 function btnSaveNotes() {
   $('btn-save-notes').style.color = 'rgb(145, 145, 145)';
-  notes = encodeSpecialChar($('lst-notes').value.trim()).split('\n');
-  saveCookie('NOTES', nestArrayByBrowser(notes));
+  notes = $('lst-notes').value.trim().split('\n');
+  saveToLocalStorage('NOTES', nestArrayByBrowser(notes));
   if (!isMobile) $('lst-notes').focus();
 }
 
@@ -5907,12 +5880,12 @@ var lat = '';
 var lng = '';
 
 function loadTricorder() {
-  var index = getCookie('TRICORDER').indexOf('=') + 1;
+  var index = getFromLocalStorage('TRICORDER').indexOf('=') + 1;
   
-  widgetSrc = splitArrayByBrowser(getCookie('TRICORDER').slice(index));
+  widgetSrc = splitArrayByBrowser(getFromLocalStorage('TRICORDER').slice(index));
 
   for (var i in widgetSrc) {
-    widgetSrc[i] = decodeSpecialChar(widgetSrc[i]);
+    widgetSrc[i] = widgetSrc[i];
     if (widgetSrc[i] === '') {
       widgetSrc.splice(i, 1);
     }
@@ -6089,8 +6062,8 @@ function sensor2() {
 }
 
 function saveTricorder() {
-  for (var i in widgetSrc) widgetSrc[i] = encodeSpecialChar(widgetSrc[i]);  
-  saveCookie('TRICORDER', nestArrayByBrowser(widgetSrc));
+  for (var i in widgetSrc) widgetSrc[i] = widgetSrc[i];  
+  saveToLocalStorage('TRICORDER', nestArrayByBrowser(widgetSrc));
 }
 
 ///////////// Mathmon idName, xPos, yPos, objSize, health, speed, ammo ///////////////
