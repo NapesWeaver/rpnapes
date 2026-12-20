@@ -1681,19 +1681,30 @@ function btnLoad() {
         $('indicate-execution').classList.remove('hidden');
         setTimeout(function() {
           loadProgram(getFromLocalStorage('STACK'));
-        }, 20);        
+        }, 20);
+
       } else {
-        loadStack(getFromLocalStorage('STACK'));
+        if (localStorage.getItem('STACK')) {
+           loadStack(getFromLocalStorage('STACK'));
+        } else {
+          $('btn-save').style.color = '#D4D0C8';
+          $('txt-input').focus();
+          return;
+        }
       }    
-  } catch (err) { 
-    rpnAlert('Load STACK error.');
+  } catch (e) { 
+    console.error('Load STACK error. ' + e);
+    rpnAlert('Load STACK error. ' + e);
     if (shifted) { 
       if (!$('indicate-execution').classList.contains('hidden')) $('indicate-execution').classList.add('hidden');
     }
   }
   try {
-    loadMathMon(getFromLocalStorage('MATHMON'));
-  } catch(err) { rpnAlert('Load MATHMON error.'); }
+    if (localStorage.getItem('MATHMON')) loadMathMon(getFromLocalStorage('MATHMON'));
+  } catch(e) { 
+    console.error('Load MATHMON error. ' + e);
+    rpnAlert('Load MATHMON error. ' + e);
+  }
 
   updateDisplay();
   $('lst-stack').scrollTop = $('lst-stack').scrollHeight;
@@ -5475,13 +5486,11 @@ function printHtml() {
 }
 
 function colorSaveButton() {
-
-  try {
-    var index = getFromLocalStorage('STACK').indexOf('=') + 1;
+  try {    
     var shortStack = [];   
     for (var i = 0; i < stack.length; i++) shortStack.push(stack[i].getSoul());
     
-    if (getFromLocalStorage('STACK').slice(index) !== nestArrayByBrowser(shortStack).trim()) {
+    if (getFromLocalStorage('STACK') !== nestArrayByBrowser(shortStack).trim()) {
       $('btn-save').style.color = '#000000';
     } else {
       $('btn-save').style.color = '#D4D0C8';
@@ -5494,8 +5503,9 @@ function saveToLocalStorage(aName, tmpArray) {
     var serializedData = JSON.stringify(tmpArray);
     localStorage.setItem(aName, serializedData);
     return true;
-  } catch (error) {
-    rpnAlert("Failed to save to localStorage:", error);
+  } catch (e) {
+    console.error("Failed to save to localStorage:", e);
+    rpnAlert("Failed to save to localStorage:", e);
     return false;
   }
 }
@@ -5504,8 +5514,9 @@ function getFromLocalStorage(aName) {
   try {
     var data = localStorage.getItem(aName);
     return data ? JSON.parse(data) : [];
-  } catch (error) {
-    rpnAlert("Failed to read from localStorage:", error);
+  } catch (e) {
+    console.error("Failed to read from localStorage:", e);
+    rpnAlert("Failed to read from localStorage:", e);
     return [];
   }
 }
@@ -5722,8 +5733,7 @@ function currentEqualsNotes() {
 }
 
 function currentEqualsSavedNotes() {
-  var index = getFromLocalStorage('NOTES').indexOf('=') + 1;
-  var cookieValue = getFromLocalStorage('NOTES').slice(index);
+  var cookieValue = getFromLocalStorage('NOTES');
   var tmpNotes = $('lst-notes').value;
   var notesValue = nestArrayByBrowser(tmpNotes.split('\n')).trim();
 
@@ -5777,18 +5787,22 @@ function backupUndoNotes() {
 }
 
 function loadNotes() {
-  try {
-    var index = getFromLocalStorage('NOTES').indexOf('=') + 1;
-    
+  try {    
     notes = [];
-    notes = splitArrayByBrowser(getFromLocalStorage('NOTES').slice(index));
-    if (notes[0] === '' && notes[1] === '') notes.pop();
-  } catch(err) {
-    notes.push('Load NOTES error.');
+
+    if (localStorage.getItem('NOTES')) {
+      notes = splitArrayByBrowser(getFromLocalStorage('NOTES'));
+      updateDisplayNotes();
+      $('btn-save-notes').style.color = '#919191';
+      $('lst-notes').scrollTop = $('lst-notes').scrollHeight;
+    } else {
+      $('lst-notes').value = '';
+      $('btn-save-notes').style.color = '#919191';
+    }    
+  } catch(e) {
+    console.error('Load NOTES error. ' + e);
+    notes.push('Load NOTES error. ' + e);
   }
-  updateDisplayNotes();
-  $('btn-save-notes').style.color = '#919191';
-  $('lst-notes').scrollTop = $('lst-notes').scrollHeight;
 }
 
 function btnLoadNotes() {
@@ -5830,12 +5844,11 @@ function btnRedoNotes() {
   if (!isMobile) $('lst-notes').focus();
 }
 
-function btnClearNotes() {  
-  if ($('lst-notes').value.trim() !== '') {
-    $('lst-notes').value = '';
-    backupUndoNotes();
-    notes = [];
-  }
+function btnClearNotes() { 
+  $('lst-notes').value = '';
+  backupUndoNotes();
+  notes = [];
+  
   if (!isMobile) $('lst-notes').focus();
 }
 
@@ -5879,16 +5892,21 @@ var widgetSrc = [];
 var lat = '';
 var lng = '';
 
-function loadTricorder() {
-  var index = getFromLocalStorage('TRICORDER').indexOf('=') + 1;
-  
-  widgetSrc = splitArrayByBrowser(getFromLocalStorage('TRICORDER').slice(index));
-
-  for (var i in widgetSrc) {
-    widgetSrc[i] = widgetSrc[i];
-    if (widgetSrc[i] === '') {
-      widgetSrc.splice(i, 1);
+function loadTricorder() {  
+  try {    
+    if (localStorage.getItem('TRICORDER')) {
+      widgetSrc = splitArrayByBrowser(getFromLocalStorage('TRICORDER'));
+    } else {
+      widgetSrc.push('https://www.wolframalpha.com/');
     }
+    for (var i in widgetSrc) {
+      widgetSrc[i] = widgetSrc[i];
+      if (widgetSrc[i] === '') {
+        widgetSrc.splice(i, 1);
+      }
+    }
+  } catch(e) {
+    console.error('Load TRICORDER error. ' + e);
   }
 }
 
@@ -7264,26 +7282,13 @@ window.onload = function () {
   
   for (var i = 0; i < elements.length; i++) {
     elements[i].addEventListener('click', hapticResponse, false);
-  }  
-  // Check for cookies
-  if (document.cookie.indexOf('NOTES') !== -1) {
-    $('lst-notes').value = '';
-    loadNotes();
-  }
-  colorUndoNotesButton(); 
-  colorSaveNotesButton();
-
-  if (document.cookie.indexOf('TRICORDER') !== -1) {
-    loadTricorder();        
-  } else {
-    widgetSrc.push('https://www.wolframalpha.com/');
   }
 
-  if (document.cookie.indexOf('STACK') !== -1) {     
-    btnLoad();
-  } else {
-    $('btn-save').style.color = '#D4D0C8';
-  }
+  loadNotes();  
+  colorUndoNotesButton();
+  loadTricorder();    
+  btnLoad();
+
   if (backups.length < 2) backupUndo();
 
   autoDark();
